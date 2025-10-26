@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Random Joke Generator</title>
+<style>
+/* Body and container */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    margin: 0;
+}
+.container {
+    background: #fff;
+    border-radius: 25px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+    max-width: 700px;
+    width: 100%;
+    padding: 30px;
+    text-align: center;
+    position: relative;
+}
+
+/* Tabs */
+.tabs {
+    display: flex;
+    margin-bottom: 30px;
+    border-bottom: 2px solid #eee;
+}
+.tab {
+    flex: 1;
+    padding: 15px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #667eea;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s;
+}
+.tab.active {
+    border-bottom: 3px solid #764ba2;
+    color: #764ba2;
+}
+
+/* Joke display */
+.joke-display {
+    background: #f8f9fa;
+    border-radius: 20px;
+    padding: 30px;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 20px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+}
+.question { font-size: 1.3rem; font-weight: 600; margin-bottom: 20px; color: #333; }
+.answer { font-size: 1.15rem; font-weight: 500; color: #764ba2; }
+.loading { color: #999; font-style: italic; }
+.error { color: #e74c3c; font-weight: bold; }
+.fade-in { animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Buttons */
+.generate-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 15px 50px;
+    font-size: 1.1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.generate-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(102, 126, 234, 0.5); }
+.generate-btn:active { transform: translateY(0); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4); }
+
+/* Understand Tab */
+.understand { display: none; text-align: left; }
+.understand label { font-weight: 600; display: block; margin: 10px 0 5px; }
+.understand input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ccc; margin-bottom: 15px; }
+.raw-output { background: #f1f1f1; padding: 20px; border-radius: 15px; font-family: monospace; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🎭 Random Joke Generator</h1>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <div class="tab active" id="tabGenerate">Generate Joke</div>
+        <div class="tab" id="tabUnderstand">Understand the Working</div>
+    </div>
+
+    <!-- Generate Joke Section -->
+    <div id="generateSection">
+        <div class="joke-display" id="jokeDisplay">
+            <p class="loading">Click the button below to get a joke!</p>
+        </div>
+        <button class="generate-btn" id="generateBtn">Generate Joke</button>
+    </div>
+
+    <!-- Understand the Working Section -->
+    <div class="understand" id="understandSection">
+        <label for="apiInput">API URL:</label>
+        <input type="text" id="apiInput" value="https://official-joke-api.appspot.com/jokes/random">
+        <button class="generate-btn" id="fetchRawBtn">Fetch Raw Output</button>
+
+        <label>Raw API Response:</label>
+        <div class="raw-output" id="rawOutput">
+            Click "Fetch Raw Output" to see API data here.
+        </div>
+    </div>
+</div>
+
+<script>
+const tabGenerate = document.getElementById('tabGenerate');
+const tabUnderstand = document.getElementById('tabUnderstand');
+const generateSection = document.getElementById('generateSection');
+const understandSection = document.getElementById('understandSection');
+
+// Tab switching
+tabGenerate.addEventListener('click', () => {
+    tabGenerate.classList.add('active');
+    tabUnderstand.classList.remove('active');
+    generateSection.style.display = 'block';
+    understandSection.style.display = 'none';
+});
+tabUnderstand.addEventListener('click', () => {
+    tabUnderstand.classList.add('active');
+    tabGenerate.classList.remove('active');
+    generateSection.style.display = 'none';
+    understandSection.style.display = 'block';
+});
+
+// Joke Generator
+const jokeDisplay = document.getElementById('jokeDisplay');
+const generateBtn = document.getElementById('generateBtn');
+let currentApi = 'https://official-joke-api.appspot.com/jokes/random';
+
+async function fetchJoke() {
+    try {
+        jokeDisplay.innerHTML = '<p class="loading">Loading joke...</p>';
+        const response = await fetch(currentApi);
+        if (!response.ok) throw new Error('Failed to fetch joke');
+        const data = await response.json();
+
+        jokeDisplay.classList.remove('fade-in');
+        void jokeDisplay.offsetWidth;
+        jokeDisplay.classList.add('fade-in');
+
+        jokeDisplay.innerHTML = `<p class="question">Q: ${data.setup}</p><p class="answer">A: ${data.punchline}</p>`;
+    } catch (error) {
+        jokeDisplay.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+    }
+}
+generateBtn.addEventListener('click', fetchJoke);
+
+// Understand Tab
+const apiInput = document.getElementById('apiInput');
+const fetchRawBtn = document.getElementById('fetchRawBtn');
+const rawOutput = document.getElementById('rawOutput');
+
+fetchRawBtn.addEventListener('click', async () => {
+    const apiURL = apiInput.value.trim();
+    if (!apiURL) return alert('Enter an API URL!');
+    try {
+        rawOutput.textContent = 'Fetching...';
+        const response = await fetch(apiURL);
+        if (!response.ok) throw new Error('Failed to fetch API');
+        const data = await response.json();
+        rawOutput.textContent = JSON.stringify(data, null, 2);
+        currentApi = apiURL; // Update the generator API too
+    } catch (err) {
+        rawOutput.textContent = 'Error: ' + err.message;
+    }
+});
+</script>
+</body>
+</html>
